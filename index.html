@@ -215,6 +215,9 @@ h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px
 .go{left:4.4%;top:39%;width:29.5%;height:max(48px,13.8cqh);font-size:7.6cqh;border-radius:1.4cqh;border:.5cqh solid #f4a14a;background:linear-gradient(180deg,#e8632a,#b63d14 60%,#9d3410);box-shadow:0 .8cqh 0 #6d230c,0 1.6cqh 2.4cqh rgba(0,0,0,.5),inset 0 .4cqh .6cqh rgba(255,220,170,.45)}
 .gar{left:4.2%;top:55%;width:25.4%;height:max(44px,11cqh);font-size:6.4cqh;border-radius:1.2cqh;border:.4cqh solid #9aa0a8;background:linear-gradient(180deg,#4b4f57,#2a2d33);box-shadow:0 .6cqh 0 #14161a,0 1.2cqh 2cqh rgba(0,0,0,.5),inset 0 .3cqh .5cqh rgba(255,255,255,.2)}
 .how{left:4.6%;top:70%;width:15.2%;height:max(44px,8.6cqh);font-size:4.4cqh;border-radius:1cqh;border:.35cqh solid #d9c9a8;background:linear-gradient(180deg,rgba(80,52,34,.95),rgba(48,30,20,.95));box-shadow:0 .5cqh 0 #1e120b,0 1cqh 1.6cqh rgba(0,0,0,.45)}
+.lvl{left:21.4%;top:70%;width:19%;height:max(44px,8.6cqh);display:flex;gap:1cqh}
+.lvl .mbtn{flex:1;min-width:0;font-size:3.9cqh;border-radius:1cqh;border:.35cqh solid rgba(246,234,210,.45);background:rgba(18,10,8,.85);padding:0}
+.lvl .mbtn[aria-pressed="true"]{color:#2a1608;text-shadow:none;border-color:#fff0c8;background:linear-gradient(180deg,#f7c374,#d98a2a)}
 .wal,.gwal{display:flex;align-items:center;gap:1.8cqh;font-style:italic;font-weight:800}
 .wal{right:2.6%;top:5%;height:8.6cqh;padding:0 3.2cqh 0 2.2cqh;font-size:6.2cqh;background:linear-gradient(100deg,rgba(18,10,8,0),rgba(18,10,8,.8) 25%,rgba(18,10,8,.85));transform:skewX(-8deg)}
 .wal>*{transform:skewX(8deg)}
@@ -291,7 +294,7 @@ h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px
       </div>
       <div id="ctr">
         <div class="navf mat"><div class="strip" id="strip"><canvas id="mini"></canvas><span class="glass"></span></div></div>
-        <div class="crow"><div class="terr" id="terr">Salida</div><div class="dist"><span id="dst">0</span> / 1,200 <small>m</small></div></div>
+        <div class="crow"><div class="terr" id="terr">Salida</div><div class="dist"><span id="dst">0</span> / <span id="lenTxt">1,200</span> <small>m</small></div></div>
       </div>
       <div id="rbox">
         <button id="fsHud" class="hbtn" aria-label="Pantalla completa" hidden><svg viewBox="0 0 24 24"><path class="st" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -329,12 +332,13 @@ h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px
     <div class="stg">
       <img id="heroImg" class="art" src="truck_start.png" alt="Camioneta 4x4">
       <div class="brush bt"></div>
-      <p class="tag">ETAPA 1 &middot; DESIERTO</p>
+      <p class="tag" id="stageTag">ETAPA 1 &middot; DESIERTO</p>
       <h1 class="ttl">DUNAS 4&times;4</h1>
-      <p class="sub">70% dunas &middot; 30% whoops &middot; 1,200 m</p>
+      <p class="sub" id="stageSub">70% dunas &middot; 30% whoops &middot; 1,200 m</p>
       <button id="go" class="mbtn go"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 4v34" stroke="#f6ead2" stroke-width="3" stroke-linecap="round"/><path d="M9 6h26v18H9z" fill="#f6ead2"/><path d="M9 6h6.5v6H9zM22 6h6.5v6H22zM15.5 12H22v6h-6.5zM28.5 12H35v6h-6.5zM9 18h6.5v6H9zM22 18h6.5v6H22z" fill="#2a1608"/></svg><span>JUGAR</span></button>
       <button id="garBtn" class="mbtn gar"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M31 5a8 8 0 0 0-8 10L6 32a3.5 3.5 0 0 0 5 5l17-17a8 8 0 0 0 10-8l-5 5-4-1-1-4z" fill="#f6ead2"/></svg><span>GARAJE</span></button>
       <button id="howBtn" class="mbtn how">C&Oacute;MO JUGAR</button>
+      <div class="lvl" role="group" aria-label="Etapa"><button id="lv1" class="mbtn" aria-pressed="true">ETAPA 1</button><button id="lv2" class="mbtn" aria-pressed="false">ETAPA 2</button></div>
       <button id="sndStart" class="sbtn" aria-label="Sonido y música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="#f6ead2"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#f6ead2" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button id="fsStart" class="sbtn fbtn" aria-label="Pantalla completa" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#f6ead2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="wal"><i class="cdot"></i><b id="walletTag">0</b></div>
@@ -423,7 +427,7 @@ h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px
   <div id="rotate">Gira el teléfono para jugar en horizontal</div>
 </div>
 <script src="engine_data.js"></script>
-<script src="physics.js"></script>
-<script src="game.js?v=5"></script>
+<script src="physics.js?v=6"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>

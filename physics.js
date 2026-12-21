@@ -142,6 +142,13 @@
     }
     var xr = cx(); flat(150, 0); sections.push({ x0: xr, x1: cx(), mat: 0 });
 
+    var out = finishStage(length, raw, rad, sections, X0, DX);
+    out.cans = [0.18, 0.4, 0.62, 0.84].map(function (f) { return { x: Math.round(length * f), taken: false }; });
+    out.duneShare = duneLen / (duneLen + whoopLen);
+    return out;
+  }
+
+  function finishStage(length, raw, rad, sections, X0, DX) {
     // suavizado con radio variable (dos pasadas, promedio con sumas acumuladas)
     var n = raw.length, hs = raw.slice(), i, pass;
     // el radio cambia como maximo 1 muestra por muestra, para que no aparezcan escalones
@@ -208,13 +215,104 @@
     coins.sort(function (a, b) { return a.x - b.x; });
     var splitXs = []; for (var sx = 300; sx < length; sx += 300) splitXs.push(sx); splitXs.push(length);
 
-    var cans = [0.18, 0.4, 0.62, 0.84].map(function (f) { return { x: Math.round(length * f), taken: false }; });
-
     return {
-      length: length, sections: sections, cans: cans, coins: coins, splitXs: splitXs,
+      length: length, sections: sections, cans: [], coins: coins, splitXs: splitXs,
       heightAt: heightAt, slopeAt: slopeAt, materialAt: materialAt,
-      duneShare: duneLen / (duneLen + whoopLen), endX: X0 + (n - 1) * DX
+      endX: X0 + (n - 1) * DX
     };
+  }
+
+  /* ---------- nivel 2: DUNAS BRAVAS ---------- */
+  // Recorrido disenado a mano en seis sectores; la semilla fija solo varia los whoops.
+  var L2_LENGTH = 1800, L2_SEED = 29;
+  function buildStage2() {
+    var rnd = mulberry32(L2_SEED);
+    var r = function (a, b) { return a + (b - a) * rnd(); };
+    var DX = 0.2, X0 = -80;
+    var raw = [], rad = [], sections = [], base = 0, secX = X0, duneLen = 0, whoopLen = 0;
+    var cx = function () { return X0 + raw.length * DX; };
+    var push = function (h, rr) { raw.push(h); rad.push(Math.round(rr)); };
+    function flat(L, rr) { var n = Math.round(L / DX); for (var i = 0; i < n; i++) push(base, rr); }
+    function until(x, rr) { while (cx() < x - DX / 2) push(base, rr); }
+    // duna: subida larga, cresta redondeada y bajada recta. H: altura, Lw: largo de subida,
+    // S: pendiente de bajada, end: nivel en que termina, crest: radio de suavizado de la cresta
+    function dune(H, Lw, S, end, crest) {
+      var n = Math.round(Lw / DX), i, top = base + H, foot = end || 0;
+      for (i = 0; i < n; i++) push(base + H * Math.pow(i / n, 1.55), i / n > 0.75 ? crest : 8);
+      var m = Math.round(((top - foot) / S) / DX);
+      for (i = 0; i < m; i++) push(top - S * i * DX, i < m * 0.3 ? crest : 7 + 9 * (i / m));
+      base = foot;
+    }
+    // hoya: entrada y salida en curva de coseno (sin aristas) y fondo plano para tomar impulso
+    function hollow(depth, Lin, floor, Lout) {
+      var i, n = Math.round(Lin / DX), top = base;
+      for (i = 0; i < n; i++) push(top - depth * (1 - Math.cos(PI * i / n)) / 2, 8);
+      base = top - depth; flat(floor, 10);
+      n = Math.round(Lout / DX);
+      for (i = 0; i < n; i++) push(base + depth * (1 - Math.cos(PI * i / n)) / 2, 8);
+      base = top;
+    }
+    function close(mat, x) {
+      until(x, 14);
+      sections.push({ x0: secX, x1: cx(), mat: mat });
+      var len = cx() - Math.max(0, secX); if (mat) duneLen += len; else whoopLen += len;
+      secX = cx();
+    }
+
+    until(30, 0); sections.push({ x0: X0, x1: cx(), mat: 0 }); secX = cx();
+
+    // 0-300 ENTRADA: dunas medianas encadenadas
+    flat(6, 12);
+    dune(4.5, 22, 0.55, 0, 9); flat(8, 12); dune(6.0, 25, 0.58, 0, 9); flat(6, 12);
+    dune(5.0, 20, 0.60, -0.5, 9); flat(6, 12); dune(7.5, 30, 0.60, 0, 9); flat(8, 12);
+    dune(6.5, 26, 0.62, 0, 9); flat(5, 12); dune(8.0, 30, 0.60, 0, 9);
+    close(1, 300);
+
+    // 300-600 DUNAS GRANDES: valles amplios y subidas largas
+    flat(34, 14); dune(19, 62, 0.56, 0, 16);
+    flat(36, 16); dune(22, 74, 0.56, 0, 18);
+    close(1, 600);
+
+    // 600-900 HOYAS: dos depresiones profundas
+    flat(32, 12); hollow(10, 25, 18, 26);
+    flat(52, 12); hollow(12, 30, 20, 32);
+    close(1, 900);
+
+    // 900-1170 WHOOPS: tierra con ondulaciones irregulares
+    flat(14, 4);
+    while (cx() < 1150) {
+      var q = rnd();
+      var lam = q < 0.4 ? r(4.8, 5.8) : (q < 0.7 ? r(2.9, 3.5) : r(6.0, 8.5));
+      var amp = q < 0.4 ? r(0.38, 0.6) : (q < 0.7 ? r(0.2, 0.34) : r(0.45, 0.75));
+      var n = Math.round(lam / DX);
+      for (var i = 0; i < n; i++) push(base + amp * Math.pow((1 - Math.cos(2 * PI * i / n)) / 2, 1.1), 1);
+    }
+    close(0, 1170);
+
+    // 1170-1500 CRESTAS ENCADENADAS: alturas distintas y poco descanso
+    flat(8, 10);
+    dune(7.0, 27, 0.68, 0, 8); flat(3, 10); dune(12.5, 42, 0.62, 0, 10); flat(3, 10);
+    dune(4.0, 13, 0.55, 0, 7); flat(2, 10); dune(5.0, 15, 0.58, 0, 7); flat(10, 12);
+    dune(14.0, 48, 0.70, 0, 11); flat(5, 10); dune(9.0, 30, 0.72, 0, 9);
+    close(1, 1500);
+
+    // 1500-1800 LA GRAN DUNA: impulso, subida larga, bajada controlable y recta a meta
+    flat(38, 16); dune(27, 96, 0.45, 0, 24);
+    close(1, 1800);
+    var xr = cx(); flat(150, 0); sections.push({ x0: xr, x1: cx(), mat: 0 });
+
+    var out = finishStage(L2_LENGTH, raw, rad, sections, X0, DX);
+    out.duneShare = duneLen / (duneLen + whoopLen);
+    // bidones en terreno alcanzable, antes de cada sector exigente
+    out.cans = [150, 312, 455, 612, 745, 890, 1035, 1165, 1330, 1515].map(function (x) { return { x: x, taken: false }; });
+    // monedas de ruta en las hoyas (los arcos de salto ya salen de las crestas)
+    for (var hx = 640; hx <= 870; hx += 7) {
+      if (Math.abs(out.slopeAt(hx)) > 0.08 || out.heightAt(hx) < -5) {
+        out.coins.push({ x: hx, y: out.heightAt(hx) + 1.25, tier: 0, val: 1, taken: false });
+      }
+    }
+    out.coins.sort(function (a, b) { return a.x - b.x; });
+    return out;
   }
 
   /* ---------- vehiculo ---------- */
@@ -496,7 +594,7 @@
 
   var api = {
     CAR: CAR, SUSP: SUSP, SUSP_MAX: SUSP_MAX, makeSusp: makeSusp, GEARS: GEARS, PSI_MIN: PSI_MIN, PSI_MAX: PSI_MAX, ROOF: ROOF, HARD: HARD,
-    buildStage: buildStage, makeCar: makeCar, step: step, clamp: clamp, lerp: lerp
+    buildStage: buildStage, buildStage2: buildStage2, makeCar: makeCar, step: step, clamp: clamp, lerp: lerp
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Dunas = api;

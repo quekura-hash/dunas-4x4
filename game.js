@@ -5,7 +5,20 @@
   var $ = function (id) { return document.getElementById(id); };
   var clamp = D.clamp;
 
-  var SEED = 11, LENGTH = 1200, HDT = 1 / 120;
+  var HDT = 1 / 120;
+  // etapas: cada una con su recorrido, sus medallas y sus records (la etapa 1 conserva las claves de siempre)
+  var STAGES = {
+    1: { length: 1200, key: '', len: '1,200', tag: 'ETAPA 1 \u00B7 DESIERTO', sub: '70% dunas \u00B7 30% whoops \u00B7 1,200 m',
+         medals: [{ n: 'Oro', t: 120, b: 80 }, { n: 'Plata', t: 135, b: 40 }, { n: 'Bronce', t: 160, b: 20 }],
+         build: function () { return D.buildStage(1200, 11); } },
+    2: { length: 1800, key: '.l2', len: '1,800', tag: 'ETAPA 2 \u00B7 DUNAS BRAVAS', sub: '85% dunas \u00B7 15% whoops \u00B7 1,800 m',
+         medals: [{ n: 'Oro', t: 170, b: 80 }, { n: 'Plata', t: 190, b: 40 }, { n: 'Bronce', t: 225, b: 20 }],   // provisionales
+         build: function () { return D.buildStage2(); } }
+  };
+  var stageId = 1;
+  try { if (localStorage.getItem('dunas4x4.level') === '2') stageId = 2; } catch (e) { }
+  var LENGTH = STAGES[stageId].length;
+  function key(name) { return 'dunas4x4.' + name + STAGES[stageId].key; }
   var cv = $('cv'), ctx = cv.getContext('2d');
   var W = 0, H = 0, DPR = 1, S = 30, S0 = 30, OX = 0, OY = 0, viewM = 15;
 
@@ -28,7 +41,7 @@
   function persist() { try { localStorage.setItem('dunas4x4.save', JSON.stringify(save)); } catch (e) { } }
   function mods() { return { eng: save.eng, tire: save.tire, fuel: save.fuel }; }
   var levels = hashLv ? readLevels() : save.susp;
-  var stage = D.buildStage(LENGTH, SEED);
+  var stage = STAGES[stageId].build();
   var psi = 20, gear = 1, state = 'menu', endTimer = 0;
   var car = D.makeCar(stage, psi, gear, levels, mods());
   var cam = { x: car.x + 5, y: car.y + 0.5 };
@@ -37,10 +50,13 @@
   var crestChk = 0, lastCrest = -1;
   var shown = {}, lastToastT = -99, clock = 0, prevOver = false, lowFuelShown = false;
   var best = null, bestSplits = null, runs = [];
-  try { bestSplits = JSON.parse(localStorage.getItem('dunas4x4.bestsplits') || 'null'); } catch (e) { bestSplits = null; }
-  try { runs = JSON.parse(localStorage.getItem('dunas4x4.runs') || '[]') || []; } catch (e) { runs = []; }
   var splitSeen = 0;
-  try { best = parseFloat(localStorage.getItem('dunas4x4.best')) || null; } catch (e) { best = null; }
+  function loadRecords() {
+    try { bestSplits = JSON.parse(localStorage.getItem(key('bestsplits')) || 'null'); } catch (e) { bestSplits = null; }
+    try { runs = JSON.parse(localStorage.getItem(key('runs')) || '[]') || []; } catch (e) { runs = []; }
+    try { best = parseFloat(localStorage.getItem(key('best'))) || null; } catch (e) { best = null; }
+  }
+  loadRecords();
 
   /* colores */
   function hex(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
@@ -183,6 +199,22 @@
       : '<span>Tu primera aventura empieza aqu\u00ED</span>';
   }
   window.addEventListener('hashchange', function () { hashLv = /^#s[0-8]$/.test(window.location.hash || ''); if (state === 'menu') { levels = hashLv ? readLevels() : save.susp; setBest(); } });
+  function showStage() {
+    var L = STAGES[stageId];
+    $('stageTag').textContent = L.tag; $('stageSub').textContent = L.sub; $('lenTxt').textContent = L.len;
+    $('lv1').setAttribute('aria-pressed', String(stageId === 1)); $('lv2').setAttribute('aria-pressed', String(stageId === 2));
+  }
+  function setStage(n) {
+    if (n === stageId) return;
+    stageId = n; LENGTH = STAGES[n].length;
+    try { localStorage.setItem('dunas4x4.level', String(n)); } catch (e) { }
+    stage = STAGES[n].build(); car = D.makeCar(stage, psi, gear, levels, mods());
+    cam.x = car.x + 5; cam.y = car.y + 0.5; miniBase = null; parts.length = 0;
+    loadRecords(); showStage(); setBest();
+  }
+  $('lv1').addEventListener('click', function () { setStage(1); });
+  $('lv2').addEventListener('click', function () { setStage(2); });
+  showStage();
   setBest();
 
   var toastEl = $('toast'), toastTimer = 0;
@@ -205,7 +237,6 @@
   }
 
   /* ---------- garaje ---------- */
-  var MEDALS = [{ n: 'Oro', t: 120, b: 80 }, { n: 'Plata', t: 135, b: 40 }, { n: 'Bronce', t: 160, b: 20 }];
   var UPG = [
     { k: 'susp', name: 'Suspensi\u00F3n', max: 8, wide: true, price: [40, 70, 110, 160, 220, 290, 380, 500], info: function (l) { return D.SUSP.tiers[l] + ' \u00B7 ' + Math.round(D.SUSP.travel[l] * 100) + ' cm'; } },
     { k: 'eng', name: 'Motor', max: 4, price: [80, 160, 300, 500], info: function (l) { return '+' + 9 * l + '% de fuerza'; } },
@@ -284,7 +315,7 @@
     if (state === 'run' && countT > 3.6) { $('lights').classList.remove('on'); $('goTxt').textContent = ''; }
   }
   function startRun() {
-    stage = D.buildStage(LENGTH, SEED);
+    stage = STAGES[stageId].build();
     levels = hashLv ? readLevels() : save.susp;
     car = D.makeCar(stage, psi, gear, levels, mods());
     hintAcc.psi = hintAcc.low = 0; miniBase = null; parts.length = 0; splitSeen = 0; $('dlt').textContent = ''; shown = {}; prevOver = false; lowFuelShown = false; endTimer = 0;
@@ -323,11 +354,11 @@
     var prev = runs.length ? runs[runs.length - 1] : null, prevBest = best, newBest = false;
     if (fin && (!best || car.t < best)) {
       newBest = true; best = car.t; bestSplits = car.splits.slice();
-      try { localStorage.setItem('dunas4x4.best', String(best)); localStorage.setItem('dunas4x4.bestsplits', JSON.stringify(bestSplits)); } catch (e) { }
+      try { localStorage.setItem(key('best'), String(best)); localStorage.setItem(key('bestsplits'), JSON.stringify(bestSplits)); } catch (e) { }
     }
     runs.push({ t: +car.t.toFixed(2), fin: !!fin, x: Math.round(car.x), pts: car.score, coins: car.coins, lv: String(levels), psi: psi, gear: gear });
     if (runs.length > 8) runs.shift();
-    try { localStorage.setItem('dunas4x4.runs', JSON.stringify(runs)); } catch (e) { }
+    try { localStorage.setItem(key('runs'), JSON.stringify(runs)); } catch (e) { }
     setBest();
     $('endKicker').textContent = kicker;
     $('endTitle').textContent = title;
@@ -346,12 +377,12 @@
       var dp = car.score - prev.pts;
       cmp += (cmp ? ' \u00B7 ' : '') + (dp >= 0 ? '+' : '') + dp.toLocaleString('es-MX') + ' pts vs la anterior';
     }
-    var medal = null;
+    var medal = null, MEDALS = STAGES[stageId].medals, gold = MEDALS[0].t;
     if (fin) for (var mi = 0; mi < MEDALS.length; mi++) if (car.t <= MEDALS[mi].t) { medal = MEDALS[mi]; break; }
     var reward = car.coins + Math.floor(Math.max(0, car.x) / 40) + (fin ? 40 : 0) + (medal ? medal.b : 0);
     save.wallet += reward; persist(); setBest();
     $('endGain').innerHTML = '+' + reward + ' monedas para mejoras (tienes ' + save.wallet + ')';
-    cmp += (cmp ? ' \u00B7 ' : '') + (medal ? 'Medalla ' + medal.n : (fin ? 'Sin medalla (oro 2:00)' : ''));
+    cmp += (cmp ? ' \u00B7 ' : '') + (medal ? 'Medalla ' + medal.n : (fin ? 'Sin medalla (oro ' + Math.floor(gold / 60) + ':' + ('0' + gold % 60).slice(-2) + ')' : ''));
     $('endKicker').textContent = kicker; $('endCmp').textContent = cmp;
 
     var tips = [];
@@ -462,11 +493,17 @@
     var tx = car.x + 5 + clamp(car.vx, 0, 30) * 0.45;
     cam.x += (tx - cam.x) * Math.min(1, 5 * dt);
     var ty = car.y + 0.5 + 0.4 * clamp(rise - 1, 0, 8);
+    if (stageId === 2) {   // baja la vista lo necesario para que el fondo de lo que viene no quede tras los controles
+      var lo = 1e9;
+      for (var q = -2; q <= 20; q += 2) lo = Math.min(lo, stage.heightAt(car.x + q));
+      ty = Math.min(ty, lo + (H * 0.7 - OY) / S);
+    }
     cam.y += (ty - cam.y) * Math.min(1, 4 * dt);
     // el vehiculo nunca queda detras de los pedales ni de los controles
     var scx = OX + (car.x - cam.x) * S, scy = OY - (car.y - cam.y) * S;
     if (scy > H * 0.66) cam.y -= (scy - H * 0.66) / S;
-    if (scy < H * 0.2) cam.y += (H * 0.2 - scy) / S;
+    var topY = H * (stageId === 2 ? 0.36 : 0.2);   // etapa 2: que no quede bajo el minimapa
+    if (scy < topY) cam.y += (topY - scy) / S;
     if (scx < W * 0.3) cam.x -= (W * 0.3 - scx) / S;
     if (scx > W * 0.62) cam.x += (scx - W * 0.62) / S;
   }
