@@ -1013,8 +1013,8 @@
     } catch (e) { }
   }
   // ---------- sonido de volcadura (el jugador escoge) ----------
-  var CRASH = { kind: 'choque', vsel: 'alaverga' };
-  try { var sc = JSON.parse(localStorage.getItem('dunas4x4.crash') || 'null'); if (sc) { CRASH.kind = sc.kind || 'choque'; CRASH.vsel = sc.vsel || (sc.voice === false ? 'ninguna' : 'alaverga'); } } catch (e) { }
+  var CRASH = { kind: 'choque', vsel: 'ohno' };
+  try { var sc = JSON.parse(localStorage.getItem('dunas4x4.crash') || 'null'); if (sc) { CRASH.kind = sc.kind || 'choque'; CRASH.vsel = sc.vsel || (sc.voice === false ? 'ninguna' : 'ohno'); } } catch (e) { }
   function clang(t0, n) { for (var i = 0; i < n; i++) (function (k) { setTimeout(function () { var f = 280 + Math.random() * 1500; tone(f, f * (0.85 + Math.random() * 0.2), 0.12 + Math.random() * 0.2, 0.1 + Math.random() * 0.08, Math.random() < 0.5 ? 'square' : 'sawtooth'); burst(0.08, 0.25, 3000 + Math.random() * 4000); }, t0 + k * (45 + Math.random() * 70)); })(i); }
   function playCrash(kind, withVoice) {
     if (withVoice) ohNo();   // la voz sale en el mismo instante de la volcadura
@@ -1141,16 +1141,9 @@
       if (r && r.then) r.then(lock).catch(function () { }); else lock();
     } catch (e) { }
   }
-  // ya abierto desde el icono de inicio: no hace falta el boton
-  var APP_MODE = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
-  var FS_BTNS = ['fsStart', 'fsPause', 'fsHud'];
-  if (!APP_MODE) FS_BTNS.forEach(function (id) { $(id).hidden = false; });
-  // iPhone no permite pantalla completa desde la pagina: se explica como lograrla
-  function fsPress() { if (FSE) toggleFs(); else $('fsHelp').classList.add('on'); }
-  $('fsHelpClose').addEventListener('click', function () { $('fsHelp').classList.remove('on'); });
-  $('fsStart').addEventListener('click', fsPress);
-  $('fsPause').addEventListener('click', fsPress);
-  $('fsHud').addEventListener('click', fsPress);
+  if (FSE) { $('fsStart').hidden = false; $('fsPause').hidden = false; }
+  $('fsStart').addEventListener('click', toggleFs);
+  $('fsPause').addEventListener('click', toggleFs);
   function fsLabel() { $('fsPause').textContent = inFs() ? 'SALIR DE PANTALLA COMPLETA' : 'PANTALLA COMPLETA'; if (typeof resize === 'function') setTimeout(resize, 150); }
   document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
   function openSnd() { audioInit(); syncVolUi(); $('sndOv').classList.add('on'); }
