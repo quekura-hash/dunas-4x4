@@ -29,7 +29,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* HUD compacto: instrumentos de un Land Cruiser preparado para Baja */
-:root{--ivory:#efe6cf;--amb:#ffb43a;--ambd:#6b430f;--red:#e8322a;--dial:clamp(48px,min(15.5vh,9vw),66px);--spd:clamp(50px,min(17.5vh,9vw),74px);--side:max(calc(2*var(--dial) + 12px),calc(50px + var(--spd)));--lcd:'Orbitron','Share Tech Mono','Consolas','Courier New',monospace}
+:root{--ivory:#efe6cf;--amb:#ffb43a;--ambd:#6b430f;--red:#e8322a;--dial:clamp(48px,min(15.5vh,9vw),66px);--spd:clamp(50px,min(17.5vh,9vw),74px);--side:max(calc(2*var(--dial) + 12px),calc(100px + var(--spd)));--lcd:'Orbitron','Share Tech Mono','Consolas','Courier New',monospace}
 .mat{background:
     radial-gradient(rgba(255,255,255,.04) 1px,transparent 1.3px) 0 0/3px 3px,
     linear-gradient(180deg,#26262a,#141416 55%,#0c0c0e);
@@ -269,7 +269,9 @@ h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px
 .sndm output{font-family:var(--ui);font-weight:700;text-align:right}
 .sbtn{right:15.2%;top:5%;width:max(44px,8.6cqh);height:max(44px,8.6cqh);display:flex;align-items:center;justify-content:center;border-radius:1.2cqh;border:.35cqh solid rgba(246,234,210,.5);background:rgba(18,10,8,.8);cursor:pointer;touch-action:manipulation}
 .fbtn{right:21%}
-.sbtn[hidden],#fsPause[hidden]{display:none}
+.sbtn[hidden],#fsPause[hidden],#fsHud[hidden]{display:none}
+#fsHelp.overlay{z-index:4;align-items:center;justify-content:center;pointer-events:auto;background:rgba(12,7,5,.8)}
+#fsHelp .card{margin-top:0;max-height:calc(100% - 24px);font-size:16px;line-height:1.3}
 .sbtn svg{width:62%;height:62%}
 #rotate{position:absolute;inset:0;display:none;z-index:9;background:var(--ink);align-items:center;justify-content:center;text-align:center;padding:24px;
   font-family:var(--disp);font-size:20px;line-height:1.3}
@@ -292,6 +294,7 @@ h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px
         <div class="crow"><div class="terr" id="terr">Salida</div><div class="dist"><span id="dst">0</span> / 1,200 <small>m</small></div></div>
       </div>
       <div id="rbox">
+        <button id="fsHud" class="hbtn" aria-label="Pantalla completa" hidden><svg viewBox="0 0 24 24"><path class="st" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         <button id="pause" class="hbtn" aria-label="Menú"><svg viewBox="0 0 24 24"><path class="st" d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
         <div class="spdo"><svg id="dSpd" role="img" aria-label="Velocímetro"></svg><div class="swin"><b id="spd">0</b><small>km/h</small></div></div>
       </div>
@@ -366,6 +369,16 @@ h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px
     </div>
   </section>
 
+  <section id="fsHelp" class="overlay">
+    <div class="card pcard">
+      <div class="pmenu">
+        <p class="kicker" style="margin:0">Pantalla completa</p>
+        <p style="margin:0">Este navegador no permite la pantalla completa desde la p&aacute;gina. En iPhone es una limitaci&oacute;n del sistema.</p>
+        <button id="fsHelpClose" class="btn">ENTENDIDO</button>
+      </div>
+    </div>
+  </section>
+
   <section id="sndOv" class="overlay">
     <div class="card pcard">
       <div class="pmenu sndm">
@@ -411,6 +424,6 @@ h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px
 </div>
 <script src="engine_data.js"></script>
 <script src="physics.js"></script>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>
