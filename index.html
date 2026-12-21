@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Dunas 4x4</title>
+<meta name="claude:search" content="Juego de manejo 2D de lado para teléfono, de subir dunas, ambientado en dunas y whoops del desierto. Se controla con gas y freno, y se ajusta la presión de las llantas y la tracción 2H, 4H y 4L para aprender técnicas básicas de manejo 4x4. Colores de atardecer en el desierto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700;1,800&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: atardecer en el desierto. Tinta ciruela, arena, tierra, oxido. Un solo mundo visual, sin tema claro.
+   Layout: lienzo a pantalla completa, HUD fino arriba, pedales grandes abajo, panel de llantas al centro. */
+:root{
+  --ink:#2b1e2e; --ink2:#41304a; --bone:#f4ebd8; --sand:#ebc98f; --sand-d:#c99b5c; --dirt:#9c5e34;
+  --rust:#c9502b; --teal:#3f8c8a; --amber:#f0b44a; --line:rgba(244,235,216,.18);
+  --disp:'Bungee','Impact','Arial Black',sans-serif;
+  --ui:'Barlow Condensed','Arial Narrow','Helvetica Neue',sans-serif;
+  --pad:max(12px,env(safe-area-inset-left));
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--bone);font-family:var(--ui);font-weight:600;overflow:hidden;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#app{position:fixed;inset:0}
+.menu #hud,.menu .ro,.menu #tools,.menu .pedal{visibility:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* HUD compacto: instrumentos de un Land Cruiser preparado para Baja */
+:root{--ivory:#efe6cf;--amb:#ffb43a;--ambd:#6b430f;--red:#e8322a;--dial:clamp(48px,min(15.5vh,9vw),66px);--spd:clamp(50px,min(17.5vh,9vw),74px);--side:max(calc(2*var(--dial) + 12px),calc(50px + var(--spd)));--lcd:'Orbitron','Share Tech Mono','Consolas','Courier New',monospace}
+.mat{background:
+    radial-gradient(rgba(255,255,255,.04) 1px,transparent 1.3px) 0 0/3px 3px,
+    linear-gradient(180deg,#26262a,#141416 55%,#0c0c0e);
+  border:1px solid #050506;border-radius:9px;
+  box-shadow:0 0 0 1px #3d3d44,0 3px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1)}
+#hud{position:absolute;inset:0;pointer-events:none;letter-spacing:.04em;color:var(--ivory)}
+/* una sola fila: relojes | minimapa | datos | menu | velocimetro */
+#top{position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));display:flex;gap:6px;align-items:flex-start;justify-content:space-between}
+#gbox{flex:none;display:flex;gap:2px;padding:3px 4px}
+.dial{display:block;width:var(--dial);height:var(--dial)}
+.dial .ico{fill:none;stroke:#80796a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dial.warn .ico{stroke:var(--amb);filter:drop-shadow(0 0 2px var(--amb));animation:blink .9s steps(2,jump-none) infinite}
+.dial.hot .ico{stroke:var(--red);filter:drop-shadow(0 0 2.5px var(--red));animation:blink .6s steps(2,jump-none) infinite}
+@keyframes blink{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
+#ctr{position:absolute;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));width:calc(100vw - 2*(var(--side) + 8px + max(8px,env(safe-area-inset-left),env(safe-area-inset-right))));min-width:140px;display:flex;flex-direction:column;align-items:center}
+.navf{width:100%;padding:1px;border-radius:7px;box-sizing:border-box}
+.strip{position:relative;height:clamp(12px,4.2vh,17px);border-radius:6px;overflow:hidden;background:#0a0a0c;box-shadow:inset 0 1px 3px rgba(0,0,0,.9);border:1px solid #000}
+#mini{display:block;width:100%;height:100%}
+.glass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 50%)}
+.terr{margin-top:-1px;padding:1px 9px 2px;font-family:var(--ui);font-weight:600;font-size:clamp(8.5px,2.3vh,10.5px);line-height:1.15;letter-spacing:.12em;text-transform:uppercase;color:var(--ivory);white-space:nowrap;
+  background:linear-gradient(180deg,#1b1b1e,#0b0b0c);border:1px solid #050506;border-top:0;border-radius:0 0 7px 7px;box-shadow:0 0 0 1px #34343a,0 2px 4px rgba(0,0,0,.4)}
+.terr b{font-weight:700;color:var(--amb)}
+.crow{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;width:100%}
+.crow .terr{grid-column:2}
+.dist{grid-column:3;justify-self:end;padding:1px 3px 0 0;font-family:var(--lcd);font-weight:700;font-size:clamp(9px,2.6vh,12px);color:var(--ivory);text-shadow:0 1px 2px rgba(0,0,0,.7);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dist small{font-family:var(--ui);font-weight:600;font-size:.9em;color:var(--ivory);opacity:.9}
+/* lecturas sueltas abajo, a los lados del selector (sin carcasa, para no tapar las dunas) */
+.ro{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));height:53px;justify-content:center;pointer-events:none;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 3px rgba(0,0,0,.65),0 0 8px rgba(0,0,0,.35);white-space:nowrap}
+#roT{left:calc(max(14px,env(safe-area-inset-left)) + clamp(72px,min(11vw,25vh),100px) + 14px)}
+#roP{right:calc(max(14px,env(safe-area-inset-right)) + clamp(46px,min(7vw,15vh),62px) + 14px);align-items:flex-start}
+@media (max-width:640px){.ro{height:auto}#roT{left:max(14px,env(safe-area-inset-left));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 66px)}#roP{right:max(12px,env(safe-area-inset-right));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 78px)}}
+.ro small{font-family:var(--ui);font-weight:600;font-size:clamp(8.5px,2.3vh,11px);letter-spacing:.12em;text-transform:uppercase;color:#e0a23c;line-height:1}
+.ro b{font-family:var(--lcd);font-weight:700;font-size:clamp(12px,min(4.6vh,2.3vw),20px);line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1}
+#clk{display:inline-block;min-width:6.2ch;font-size:clamp(14px,min(5.6vh,2.9vw),24px)}
+#scoreN{display:inline-block;min-width:3.2ch;text-align:right}#coinN{display:inline-block;min-width:2.2ch}
+.ro .l{display:flex;align-items:center;gap:5px}
+.ro .l small{font-size:clamp(9px,2.5vh,12px);color:#fff;opacity:.95}
+.cdot{display:inline-block;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a6,#f2b632 55%,#a8710f);border:1px solid #6b430f;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.ro .cdot{width:clamp(10px,3vh,14px);height:clamp(10px,3vh,14px);font-size:inherit}
+.ro .tt{display:flex;align-items:baseline;gap:4px}
+#dlt{font-style:normal;font-family:var(--lcd);font-weight:500;font-size:clamp(8px,2.2vh,10px)} #dlt:empty{display:none}
+#dlt.up{color:#8fe0a8} #dlt.dn{color:#ff7a5c}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+#rbox{flex:none;display:flex;gap:6px;align-items:center}
+.spdo{position:relative;width:var(--spd);height:var(--spd)}
+.spdo svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.swin{position:absolute;left:50%;top:62%;transform:translateX(-50%);width:34%;box-sizing:border-box;padding:1px 1px 0;text-align:center;border-radius:4px;
+  background:linear-gradient(180deg,#2b1903,#170d02);border:1px solid #000;box-shadow:inset 0 1px 3px rgba(0,0,0,.85)}
+.swin b{display:block;font-family:var(--lcd);font-weight:700;font-size:clamp(9px,2.9vh,12px);line-height:1.15;color:var(--amb);text-shadow:0 0 5px rgba(255,170,40,.7);font-variant-numeric:tabular-nums}
+.swin small{display:block;font-family:var(--ui);font-size:clamp(5.5px,1.55vh,7px);line-height:1;padding-bottom:1px;color:#c48a2e;letter-spacing:.06em}
+.hbtn{pointer-events:auto;width:44px;height:44px;border-radius:9px;display:grid;place-items:center;color:var(--ivory);
+  background:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.3px) 0 0/3px 3px,linear-gradient(180deg,#34343a,#1a1a1d);
+  border:1px solid #050506;box-shadow:0 0 0 1px #3d3d44,0 3px 0 #050506,0 5px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);
+  transition:transform .06s,box-shadow .06s}
+.hbtn:active{transform:translateY(2px);box-shadow:0 0 0 1px #3d3d44,0 1px 0 #050506,inset 0 2px 4px rgba(0,0,0,.75)}
+.hbtn svg{width:24px;height:24px}
+.hbtn .st{fill:none;stroke:var(--ivory);stroke-width:2.6;stroke-linecap:round}
+.pmenu{display:grid;gap:8px;min-width:min(260px,70vw)}
+.pmenu .btn,.pmenu .btn+.btn{display:block;width:100%;margin:0;box-sizing:border-box}
+#pauseOv .card{background:rgba(30,22,34,.97)}
+#pauseOv{background:rgba(10,8,12,.55)}
+
+/* Controles */
+.pedal{position:absolute;bottom:max(9px,env(safe-area-inset-bottom));padding:0;cursor:pointer;touch-action:none;color:transparent;font-size:0;
+  border:2px solid #0c080e;border-radius:9px 9px 5px 5px;overflow:visible;
+  transform-origin:50% 100%;transform:perspective(420px) rotateX(0deg);
+  transition:transform .07s ease-out,box-shadow .07s,filter .07s;
+  box-shadow:0 0 0 3px #141416,0 0 0 4px #3d3d44,0 4px 0 #120b14,0 7px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 3px rgba(0,0,0,.35)}
+.pedal::before{content:"";position:absolute;inset:-8px -8px -6px -8px}
+.pedal::after{content:"";position:absolute;left:18%;right:18%;bottom:-8px;height:8px;border:2px solid #0c080e;border-top:0;border-radius:0 0 5px 5px;
+  background:linear-gradient(90deg,#4b4a50,#c9c8cc 35%,#8c8b92 60%,#3b3a40)}
+.pedal.down{transform:perspective(420px) rotateX(22deg) translateY(2px);filter:brightness(.8);
+  box-shadow:0 0 0 3px #141416,0 0 0 4px #3d3d44,0 1px 0 #120b14,0 3px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 3px rgba(0,0,0,.35)}
+.pedal .h{position:absolute;left:8%;right:8%;top:7%;height:32%;border-radius:4px;
+  background:radial-gradient(circle at 50% 50%,#05030a 0 1.6px,rgba(255,255,255,.55) 1.7px 2.2px,transparent 2.4px) 0 0/8px 8px,linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,0));
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.pedal .r{position:absolute;left:8%;right:8%;top:44%;bottom:14%;border-radius:5px;border:1px solid #0c080e;
+  background:radial-gradient(circle at 50% 50%,#3a363f 0 1.2px,transparent 1.6px) 0 0/6px 6px,linear-gradient(180deg,#26222a,#121016);
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.25)}
+.pedal .t{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(circle at 8% 7%,#f2f2f2 0 .6px,#6d6c72 1px 1.8px,#1b1620 2.1px 2.4px,transparent 2.6px),
+    radial-gradient(circle at 92% 7%,#f2f2f2 0 .6px,#6d6c72 1px 1.8px,#1b1620 2.1px 2.4px,transparent 2.6px)}
+#brake{left:max(14px,env(safe-area-inset-left));width:clamp(72px,min(11vw,25vh),100px);height:clamp(44px,14.5vh,64px);
+  background:linear-gradient(100deg,#2b2d33,#6a6d76 18%,#a9acb4 34%,#5b5e67 52%,#8f929b 70%,#363840)}
+#gas{right:max(14px,env(safe-area-inset-right));width:clamp(46px,min(7vw,15vh),62px);height:clamp(54px,18vh,72px);border-radius:10px 10px 5px 5px;
+  background:linear-gradient(100deg,#6d1410,#c02a1f 22%,#ef5a45 38%,#b32219 56%,#d8392b 74%,#661410)}
+#tools{position:absolute;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end}
+.mod{padding:2px 4px 5px;border-radius:9px}
+.mod .row{display:flex;gap:3px;align-items:stretch;justify-content:center}
+.chips button{position:relative;width:44px;height:44px;border-radius:8px;display:grid;place-items:center;padding-top:6px;
+  font-family:var(--ui);font-weight:700;font-size:clamp(14px,4vh,17px);letter-spacing:.05em;color:#8d8777;touch-action:manipulation;
+  background:linear-gradient(180deg,#38383e,#1c1c20);border:1px solid #050506;
+  box-shadow:0 3px 0 #050506,0 5px 5px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.17);transition:transform .06s,box-shadow .06s}
+.chips button i{position:absolute;left:50%;top:5px;width:14px;height:3px;margin-left:-7px;border-radius:2px;border:1px solid var(--ambd);background:#120a01}
+.chips button[aria-pressed="true"]{transform:translateY(2px);color:#ffd48a;text-shadow:0 0 6px rgba(255,170,40,.6);
+  background:linear-gradient(180deg,#17171a,#222226);box-shadow:0 1px 0 #050506,inset 0 2px 5px rgba(0,0,0,.8)}
+.chips button[aria-pressed="true"] i{background:var(--amb);border-color:#ffd48a;box-shadow:0 0 6px 1px rgba(255,170,40,.9)}
+.chips button:active{transform:translateY(2px)}
+.psi .row{align-items:center}
+.psi button{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;font-family:var(--ui);font-weight:700;font-size:24px;line-height:1;color:var(--ivory);touch-action:manipulation;
+  background:linear-gradient(180deg,#38383e,#1c1c20);border:1px solid #050506;
+  box-shadow:0 3px 0 #050506,0 5px 5px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.17);transition:transform .06s,box-shadow .06s}
+.psi button:active{transform:translateY(2px);box-shadow:0 1px 0 #050506,inset 0 2px 5px rgba(0,0,0,.8);background:linear-gradient(180deg,#17171a,#222226)}
+.psi .rd{min-width:clamp(54px,9vw,72px);height:36px;align-self:center;display:flex;align-items:baseline;justify-content:center;gap:4px;padding-top:4px;border-radius:6px;box-sizing:border-box;
+  background:linear-gradient(180deg,#2b1903,#170d02);border:1px solid #000;box-shadow:inset 0 1px 4px rgba(0,0,0,.85),inset 0 0 10px rgba(255,160,40,.12)}
+.psi b{font-family:var(--lcd);font-weight:700;font-size:clamp(16px,4.9vh,21px);line-height:1.2;color:var(--amb);text-shadow:0 0 6px rgba(255,170,40,.7);font-variant-numeric:tabular-nums}
+.psi .rd small{font-family:var(--ui);font-size:clamp(8px,2.2vh,10px);color:#c48a2e;letter-spacing:.1em}
+
+#lights{position:absolute;left:50%;top:max(86px,23vh);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;z-index:5;pointer-events:none}
+#lights.on{display:flex}
+.lamp{display:flex;gap:8px;padding:6px 11px;border-radius:14px;background:#0b0b0c;border:2px solid #2d2d33;box-shadow:0 0 0 1px #050506,0 6px 12px rgba(0,0,0,.5)}
+.lamp i{width:clamp(18px,5.4vh,26px);height:clamp(18px,5.4vh,26px);border-radius:50%;background:#2a1412;box-shadow:inset 0 -3px 6px rgba(0,0,0,.6)}
+.lamp i.r{background:#e2432a;box-shadow:0 0 16px #e2432a}
+.lamp i.g{background:#48d17a;box-shadow:0 0 20px #48d17a}
+#goTxt{font-family:var(--lcd);font-weight:700;font-size:clamp(14px,4.2vh,20px);color:#48d17a;text-shadow:0 0 8px rgba(72,209,122,.7)}
+#toast{position:absolute;left:50%;top:max(80px,21vh);transform:translate(-50%,-4px);max-width:min(340px,58vw);text-align:center;
+  background:rgba(10,10,12,.9);color:var(--amb);padding:4px 11px;border-radius:8px;font-family:var(--ui);font-weight:600;letter-spacing:.04em;font-size:clamp(11px,2.8vh,14px);line-height:1.15;opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;border:1px solid #6b430f;box-shadow:0 4px 10px rgba(0,0,0,.45)}
+#toast.on{opacity:1;transform:translate(-50%,0)} #toast.bad{color:#ffd9d4;border-color:var(--red);background:rgba(40,8,6,.92)}
+
+/* Pantallas */
+.overlay{position:absolute;inset:0;display:none;align-items:flex-start;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 12px 0;
+  background:linear-gradient(180deg,rgba(43,30,46,.55),rgba(43,30,46,.2) 70%,transparent);pointer-events:none}
+.overlay.on{display:flex}
+.card{pointer-events:auto;margin-top:clamp(6px,5vh,40px);width:min(760px,94vw);max-height:calc(100% - clamp(70px,24vh,120px));overflow:auto;
+  display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(10px,3vw,26px);padding:clamp(12px,3vh,22px);
+  background:rgba(43,30,46,.9);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.kicker{margin:0;font-size:.95em;letter-spacing:.14em;text-transform:uppercase;color:var(--sand)}
+h1{margin:2px 0 4px;font-family:var(--disp);font-weight:400;font-size:clamp(26px,7vh,46px);line-height:1;text-wrap:balance;color:var(--bone)}
+.stage{margin:0 0 10px;font-size:clamp(14px,3vh,18px);opacity:.9}
+.btn{display:inline-block;background:var(--rust);color:var(--bone);font-family:var(--disp);font-size:clamp(15px,3.4vh,20px);
+  padding:11px 20px;border-radius:12px;border:3px solid var(--bone);box-shadow:0 4px 0 #7d2f16;pointer-events:auto;touch-action:manipulation}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7d2f16}
+.btn.ghost{background:transparent;border-color:var(--line);box-shadow:none;margin-left:8px}
+.best{margin:10px 0 0;font-size:.95em;opacity:.8}
+.tips{list-style:none;margin:0;padding:0;display:grid;gap:7px;align-content:start;font-size:clamp(13px,2.9vh,16px);line-height:1.2}
+.tips li{padding-left:12px;border-left:3px solid var(--sand-d)}
+.tips b{color:var(--sand);display:block;font-size:.92em;letter-spacing:.06em;text-transform:uppercase}
+.cmp{margin:0;font-size:.9em;opacity:.85;line-height:1.2}
+.gain{margin:4px 0 0;font-family:var(--disp);color:#f0b44a;font-size:clamp(15px,3.6vh,20px)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
+.stats div{background:rgba(244,235,216,.08);border-radius:8px;padding:5px 8px;line-height:1.05}
+.stats b{display:block;font-family:var(--disp);font-weight:400;font-size:clamp(15px,3.6vh,21px)}
+.stats small{font-size:.8em;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+.note{grid-column:1/-1;margin:0;font-size:.8em;opacity:.65}
+.pcard{grid-template-columns:1fr!important;max-width:420px}
+.gcard{pointer-events:auto;margin-top:clamp(6px,3vh,30px);width:min(820px,96vw);max-height:calc(100% - 20px);overflow:auto;padding:clamp(10px,2.4vh,18px);background:rgba(43,30,46,.95);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.ghead{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.ghead h2{margin:0;font-family:var(--disp);font-weight:400;font-size:clamp(20px,5vh,30px);line-height:1}
+.gcoins{font-family:var(--disp);font-size:clamp(18px,4.4vh,26px);margin-left:auto}
+.glist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.grow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;background:rgba(244,235,216,.08);border-radius:10px;padding:7px 10px}
+.grow.wide{grid-column:1/-1}
+.grow b{font-family:var(--disp);font-weight:400;font-size:clamp(13px,3vh,16px);letter-spacing:.04em;text-transform:uppercase}
+.grow small{grid-column:1;font-size:.82em;opacity:.78;line-height:1.1}
+.pips{display:flex;gap:4px;grid-column:1}
+.pips u{width:16px;height:6px;border-radius:3px;background:rgba(244,235,216,.2);text-decoration:none}
+.pips u.on{background:var(--sand)}
+.buy{grid-column:2;grid-row:1/4;min-width:64px;padding:7px 8px;border-radius:9px;background:var(--sand);color:var(--ink);font-family:var(--disp);font-size:14px;border:2px solid var(--bone);touch-action:manipulation}
+.buy[disabled]{background:transparent;color:var(--bone);opacity:.45;border-color:var(--line)}
+/* ===== Inicio y Garaje ===== */
+#start.overlay,#garage.overlay,#how.overlay{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);align-items:center;justify-content:center;container-type:size;pointer-events:auto}
+#start.overlay{background:#2a1710 url(bg_start.jpg) center/cover no-repeat}
+#garage.overlay{background:#1c130f url(bg_garage.jpg) center/cover no-repeat}
+#how.overlay{background:rgba(12,7,5,.78);z-index:2}
+.stg{position:relative;flex:none;width:min(100cqw,calc(100cqh*2.146));aspect-ratio:2.146;container-type:size;font-family:var(--ui);color:#f6ead2}
+.stg>*{position:absolute;margin:0}
+.stg .art{pointer-events:none;height:auto;filter:drop-shadow(0 1.4cqh 1.6cqh rgba(0,0,0,.4))}
+#heroImg{left:38.6%;top:17%;width:49.2%}
+#gTruck{left:9.9%;top:27.6%;width:39.3%}
+.stg *{box-sizing:border-box}
+.brush{pointer-events:none;background:linear-gradient(100deg,rgba(18,10,8,.82),rgba(18,10,8,.6) 70%,rgba(18,10,8,0));transform:skewX(-8deg)}
+.bt{left:2%;top:5%;width:42%;height:34%}
+.gb{left:0;top:0;width:34%;height:25%}
+.tag{left:5.6%;top:6.4%;height:7.6cqh;padding:0 4cqh 0 2.4cqh;display:flex;align-items:center;font-weight:800;font-style:italic;font-size:5.2cqh;letter-spacing:.02em;color:#2a1608;background:linear-gradient(90deg,#e9902a,#f3ad46 75%,rgba(243,173,70,0));transform:skewX(-8deg)}
+.ttl{left:5.8%;top:14%;font-weight:800;font-style:italic;font-size:15.5cqh;line-height:1;letter-spacing:.005em;color:#f6ead2;text-shadow:0 .5cqh 0 #7a2a12,0 1.4cqh 2.2cqh rgba(0,0,0,.65)}
+.sub{left:6.4%;top:30.5%;font-style:italic;font-weight:600;font-size:4.7cqh;text-shadow:0 .3cqh 1cqh rgba(0,0,0,.8)}
+.mbtn{display:flex;align-items:center;justify-content:center;gap:2.2cqh;font-family:var(--ui);font-style:italic;font-weight:800;color:#f6ead2;cursor:pointer;touch-action:manipulation;text-shadow:0 .3cqh .6cqh rgba(0,0,0,.6);transition:transform .08s}
+.mbtn:active{transform:translateY(.6cqh) scale(.99)}
+.mbtn svg{height:62%;width:auto;flex:none}
+.go{left:4.4%;top:39%;width:29.5%;height:max(48px,13.8cqh);font-size:7.6cqh;border-radius:1.4cqh;border:.5cqh solid #f4a14a;background:linear-gradient(180deg,#e8632a,#b63d14 60%,#9d3410);box-shadow:0 .8cqh 0 #6d230c,0 1.6cqh 2.4cqh rgba(0,0,0,.5),inset 0 .4cqh .6cqh rgba(255,220,170,.45)}
+.gar{left:4.2%;top:55%;width:25.4%;height:max(44px,11cqh);font-size:6.4cqh;border-radius:1.2cqh;border:.4cqh solid #9aa0a8;background:linear-gradient(180deg,#4b4f57,#2a2d33);box-shadow:0 .6cqh 0 #14161a,0 1.2cqh 2cqh rgba(0,0,0,.5),inset 0 .3cqh .5cqh rgba(255,255,255,.2)}
+.how{left:4.6%;top:70%;width:15.2%;height:max(44px,8.6cqh);font-size:4.4cqh;border-radius:1cqh;border:.35cqh solid #d9c9a8;background:linear-gradient(180deg,rgba(80,52,34,.95),rgba(48,30,20,.95));box-shadow:0 .5cqh 0 #1e120b,0 1cqh 1.6cqh rgba(0,0,0,.45)}
+.wal,.gwal{display:flex;align-items:center;gap:1.8cqh;font-style:italic;font-weight:800}
+.wal{right:2.6%;top:5%;height:8.6cqh;padding:0 3.2cqh 0 2.2cqh;font-size:6.2cqh;background:linear-gradient(100deg,rgba(18,10,8,0),rgba(18,10,8,.8) 25%,rgba(18,10,8,.85));transform:skewX(-8deg)}
+.wal>*{transform:skewX(8deg)}
+.cdot{display:inline-block;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a0,#f0b44a 55%,#a8701a);box-shadow:inset 0 0 0 .35cqh #8a5a12}
+.wal .cdot,.gwal .cdot{width:6.2cqh;height:6.2cqh}
+.lastbar{left:25%;top:85.2%;height:7.6cqh;padding:0 4cqh 0 3cqh;display:flex;align-items:center;gap:2cqh;white-space:nowrap;font-style:italic;font-weight:700;font-size:4.2cqh;background:linear-gradient(100deg,rgba(18,10,8,.85),rgba(18,10,8,.78) 85%,rgba(18,10,8,0))}
+.lastbar b{color:#f3c27a;font-weight:800}
+.lastbar i{width:.4cqh;height:60%;background:#e9902a;flex:none}
+.disc{right:1.8%;bottom:3%;font-style:italic;font-weight:500;font-size:max(10.5px,3.1cqh);text-shadow:0 .2cqh .8cqh #000,0 0 .4cqh #000;opacity:.95}
+.hcard{display:block;width:min(560px,92cqw);max-height:calc(100cqh - 16px)}
+.hhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.hhead h2{margin:0;font-family:var(--disp);font-weight:400;font-size:clamp(18px,5vh,26px)}
+.hhead .btn{min-height:44px;margin:0}
+.gtitle{left:3.6%;top:3.6%;font-weight:800;font-style:italic;font-size:16cqh;line-height:1;color:#f6ead2;text-shadow:0 .5cqh 0 #7a2a12,0 1.4cqh 2.2cqh rgba(0,0,0,.65)}
+.gtitle::after{content:'';position:absolute;left:-2%;right:-6%;bottom:-1.2cqh;height:.9cqh;background:linear-gradient(90deg,#e9902a,rgba(233,144,42,0));transform:skewX(-20deg)}
+.gsub{left:6.4%;top:19.2%;font-style:italic;font-weight:700;font-size:5.4cqh;letter-spacing:.03em;text-shadow:0 .3cqh 1cqh rgba(0,0,0,.8)}
+.gwal{left:71.6%;top:3.6%;width:27.4%;height:max(48px,12cqh);padding:0 1.6cqh 0 2.6cqh;font-size:6.6cqh;background:rgba(14,9,7,.72);border-radius:1.2cqh}
+.gwal b{min-width:3ch}
+.vsep{width:.4cqh;height:56%;background:rgba(246,234,210,.4);margin:0 .6cqh}
+.listo{margin-left:auto;height:max(44px,9.6cqh);padding:0 3.4cqh;border-radius:1.2cqh;border:.4cqh solid #f4a14a;background:linear-gradient(180deg,#e8632a,#b63d14);color:#f6ead2;font-family:var(--ui);font-style:italic;font-weight:800;font-size:6.2cqh;box-shadow:0 .5cqh 0 #6d230c,inset 0 .3cqh .5cqh rgba(255,220,170,.4);touch-action:manipulation;cursor:pointer}
+.listo:active{transform:translateY(.4cqh)}
+.glist{left:51.6%;top:19.6%;width:47.4%;height:58.4%;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(86px,1fr);gap:2.8cqh 1.8cqw;overflow-y:auto;overscroll-behavior:contain;margin:0;scrollbar-width:thin}
+.gc{position:relative;display:grid;grid-template-columns:31% minmax(0,1fr);gap:1.4cqh;align-items:center;padding:1.6cqh 1.6cqh 1.6cqh 1.2cqh;border-radius:1.8cqh;border:.45cqh solid #b4571f;background:linear-gradient(180deg,rgba(52,46,44,.95),rgba(26,22,21,.96));box-shadow:0 .8cqh 1.6cqh rgba(0,0,0,.5),inset 0 0 0 .25cqh rgba(255,170,90,.18);min-height:0}
+.gc .gi{width:100%;height:78%;object-fit:contain;filter:drop-shadow(0 .8cqh .8cqh rgba(0,0,0,.55))}
+.gm{display:flex;flex-direction:column;gap:.9cqh;min-width:0;align-self:stretch;justify-content:flex-start;padding-top:.4cqh}
+.gh{display:flex;align-items:baseline;justify-content:space-between;gap:1cqh}
+.gt{white-space:nowrap;overflow:hidden;font-style:italic;font-weight:800;font-size:4.3cqh;line-height:1;text-transform:uppercase;letter-spacing:.01em}
+.gn{white-space:nowrap;margin-left:.6cqh;font-size:3.3cqh;font-weight:700;color:#f3c27a;font-style:italic}
+.gc .pips{display:flex;gap:.7cqh}.gp{display:flex;align-items:center;gap:1cqh}.gp .pips{flex:1}
+.gc .pips u{flex:1;max-width:4cqh;height:1.5cqh;border-radius:.8cqh;background:rgba(246,234,210,.22);text-decoration:none}
+.gc .pips u.on{background:linear-gradient(180deg,#f7c374,#d98a2a)}
+.gf{margin:0;font-style:italic;font-weight:600;font-size:4cqh;line-height:1.02;color:#f6ead2;max-width:58%}
+.gc .buy{position:absolute;right:1.4cqh;bottom:1.4cqh;grid:none;min-width:0;height:max(30px,6.8cqh);padding:0 1.8cqh;display:flex;align-items:center;gap:.9cqh;border-radius:1cqh;border:.3cqh solid rgba(246,234,210,.28);background:linear-gradient(180deg,#5b5754,#3a3735);color:#f6ead2;font-family:var(--ui);font-style:italic;font-weight:800;font-size:5cqh;box-shadow:inset 0 .3cqh .4cqh rgba(255,255,255,.18)}
+.gc .buy .cdot{width:4.2cqh;height:4.2cqh}
+.gc .buy:not([disabled]){background:linear-gradient(180deg,#e8632a,#b63d14);border-color:#f4a14a}
+.gc .buy[disabled]{opacity:1}
+.gc.short .buy{color:#ff9d84}
+.gc.short .gi,.gc.short .gm{opacity:.78}
+.gc.max .buy{background:linear-gradient(180deg,#f3c27a,#c98a2c);color:#2a1608;border-color:#fff0c8}
+.glabel{left:14.6%;top:77%;min-width:25%;padding:1.2cqh 3cqh;font-style:italic;font-weight:800;font-size:4.6cqh;color:#2a1608;white-space:nowrap;background:linear-gradient(95deg,rgba(246,234,210,.96),rgba(236,218,184,.94) 85%,rgba(236,218,184,0));transform:skewX(-8deg)}
+.gfoot{left:26%;top:88.4%;width:60%;text-align:center;display:flex;flex-direction:column;gap:.4cqh}
+.gfoot p{margin:0;font-style:italic;font-weight:600;font-size:4.3cqh;text-shadow:0 .3cqh 1cqh #000}
+.gfoot small{font-size:max(10.5px,3cqh);font-style:italic;opacity:.9;text-shadow:0 .2cqh .8cqh #000}
+@media (max-width:640px){.gf{max-width:70%}}
+#sndOv .card{margin-top:0;max-height:calc(100cqh - 8px)}
+#sndOv.overlay{z-index:3;align-items:center;background:rgba(12,7,5,.78)}
+.sndm .vrow{display:grid;grid-template-columns:6.8em 1fr 3em;align-items:center;gap:8px;font-family:var(--disp);font-size:13px;letter-spacing:.02em;min-height:40px}
+.sndm .btn{padding:7px 12px!important;font-size:15px!important;min-height:44px}.sndm input[type=range]{width:100%;height:40px;accent-color:#e8632a;margin:0;touch-action:pan-y}
+.sndm select{height:40px;width:100%;font-family:var(--ui);font-weight:700;font-size:16px;border-radius:10px;background:#2b1e2e;color:#f4ebd8;border:2px solid rgba(244,235,216,.35);padding:0 8px}
+.sndm .chkw{display:flex;align-items:center;gap:10px;font-family:var(--ui);font-weight:700;font-size:16px}
+.sndm input[type=checkbox]{width:26px;height:26px;accent-color:#e8632a;margin:0}
+.sndm output{font-family:var(--ui);font-weight:700;text-align:right}
+.sbtn{right:15.2%;top:5%;width:max(44px,8.6cqh);height:max(44px,8.6cqh);display:flex;align-items:center;justify-content:center;border-radius:1.2cqh;border:.35cqh solid rgba(246,234,210,.5);background:rgba(18,10,8,.8);cursor:pointer;touch-action:manipulation}
+.fbtn{right:21%}
+.sbtn[hidden],#fsPause[hidden]{display:none}
+.sbtn svg{width:62%;height:62%}
+#rotate{position:absolute;inset:0;display:none;z-index:9;background:var(--ink);align-items:center;justify-content:center;text-align:center;padding:24px;
+  font-family:var(--disp);font-size:20px;line-height:1.3}
+@media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
+@media (max-height:420px){.card{grid-template-columns:1fr 1.1fr}.tips{gap:5px;font-size:12.5px}.pill{padding:4px 8px}}
+</style>
+</head>
+<body>
+<div id="app" class="menu">
+  <canvas id="cv" aria-label="Escena del juego"></canvas>
+
+  <div id="hud">
+    <div id="top">
+      <div id="gbox" class="mat">
+        <svg id="dFuel" class="dial" role="img" aria-label="Combustible"></svg>
+        <svg id="dTemp" class="dial" role="img" aria-label="Temperatura"></svg>
+      </div>
+      <div id="ctr">
+        <div class="navf mat"><div class="strip" id="strip"><canvas id="mini"></canvas><span class="glass"></span></div></div>
+        <div class="crow"><div class="terr" id="terr">Salida</div><div class="dist"><span id="dst">0</span> / 1,200 <small>m</small></div></div>
+      </div>
+      <div id="rbox">
+        <button id="pause" class="hbtn" aria-label="Menú"><svg viewBox="0 0 24 24"><path class="st" d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+        <div class="spdo"><svg id="dSpd" role="img" aria-label="Velocímetro"></svg><div class="swin"><b id="spd">0</b><small>km/h</small></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lights" aria-hidden="true"><div class="lamp"><i></i><i></i><i></i></div><b id="goTxt"></b></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="roT" class="ro" aria-label="Tiempo"><small>Tiempo</small><div class="tt"><b id="clk">0:00.0</b><em id="dlt"></em></div></div>
+  <div id="roP" class="ro" aria-label="Puntos y monedas"><div class="l" id="scoreW"><b id="scoreN">000</b><small>pts</small></div><div class="l" id="coinW"><i class="cdot"></i><b id="coinN">00</b></div></div>
+  <button id="brake" class="pedal" aria-label="Freno y reversa"><i class="h"></i><i class="r"></i><i class="t"></i></button>
+  <div id="tools">
+    <div class="chips mod mat" role="group" aria-label="Tracción">
+      <div class="row">
+        <button data-gear="0" aria-pressed="false"><i></i>2H</button>
+        <button data-gear="1" aria-pressed="true"><i></i>4H</button>
+        <button data-gear="2" aria-pressed="false"><i></i>4L</button>
+      </div>
+    </div>
+    <div class="psi mod mat" role="group" aria-label="Presión de llantas">
+      <div class="row">
+        <button id="psiDn" aria-label="Bajar presión">&minus;</button>
+        <div class="rd"><b id="psiVal">20</b><small>PSI</small></div>
+        <button id="psiUp" aria-label="Subir presión">+</button>
+      </div>
+    </div>
+  </div>
+  <button id="gas" class="pedal" aria-label="Gas"><i class="h"></i><i class="r"></i><i class="t"></i></button>
+
+  <section id="start" class="overlay on">
+    <div class="stg">
+      <img id="heroImg" class="art" src="truck_start.png" alt="Camioneta 4x4">
+      <div class="brush bt"></div>
+      <p class="tag">ETAPA 1 &middot; DESIERTO</p>
+      <h1 class="ttl">DUNAS 4&times;4</h1>
+      <p class="sub">70% dunas &middot; 30% whoops &middot; 1,200 m</p>
+      <button id="go" class="mbtn go"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 4v34" stroke="#f6ead2" stroke-width="3" stroke-linecap="round"/><path d="M9 6h26v18H9z" fill="#f6ead2"/><path d="M9 6h6.5v6H9zM22 6h6.5v6H22zM15.5 12H22v6h-6.5zM28.5 12H35v6h-6.5zM9 18h6.5v6H9zM22 18h6.5v6H22z" fill="#2a1608"/></svg><span>JUGAR</span></button>
+      <button id="garBtn" class="mbtn gar"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M31 5a8 8 0 0 0-8 10L6 32a3.5 3.5 0 0 0 5 5l17-17a8 8 0 0 0 10-8l-5 5-4-1-1-4z" fill="#f6ead2"/></svg><span>GARAJE</span></button>
+      <button id="howBtn" class="mbtn how">C&Oacute;MO JUGAR</button>
+      <button id="sndStart" class="sbtn" aria-label="Sonido y música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="#f6ead2"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#f6ead2" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button id="fsStart" class="sbtn fbtn" aria-label="Pantalla completa" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#f6ead2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="wal"><i class="cdot"></i><b id="walletTag">0</b></div>
+      <div id="lastBar" class="lastbar"></div>
+      <p class="disc">Valores del juego, no recomendaciones para un veh&iacute;culo real.</p>
+    </div>
+  </section>
+
+  <section id="how" class="overlay">
+    <div class="card hcard">
+      <div class="hhead"><div><p class="kicker">C&oacute;mo jugar</p><h2>Domina las dunas</h2></div><button id="howClose" class="btn ghost">ENTENDIDO</button></div>
+      <ul class="tips">
+        <li><b>Dunas grandes</b>Toma impulso en el valle y suelta el gas antes de coronar la cresta.</li>
+        <li><b>Presi&oacute;n</b>Arrancas con 20 PSI y las llantas patinan. Bajarla da m&aacute;s tracci&oacute;n, pero pierdes un poco de fuerza.</li>
+        <li><b>Whoops</b>La velocidad segura depende de tu suspensi&oacute;n: si entras m&aacute;s r&aacute;pido de lo que aguanta, la camioneta cabecea y vuelca. Mejora la suspensi&oacute;n en el garaje para entrar m&aacute;s fuerte.</li>
+        <li><b>Reversa</b>Con el veh&iacute;culo detenido, mant&eacute;n FRENO y retrocede.</li>
+        <li><b>En el aire</b>Gas y freno giran el veh&iacute;culo. Brincos largos, altos y flips dan puntos; las monedas doradas piden un veh&iacute;culo mejorado.</li>
+      </ul>
+      <p class="note">Las reglas son del juego y orientativas, no una recomendaci&oacute;n para tu veh&iacute;culo.</p>
+    </div>
+  </section>
+
+  <section id="pauseOv" class="overlay">
+    <div class="card pcard">
+      <div class="pmenu">
+        <p class="kicker" style="margin:0">Men&uacute;</p>
+        <button id="resume" class="btn">CONTINUAR</button>
+        <button id="sndBtn" class="btn ghost">SONIDO Y M&Uacute;SICA</button>
+        <button id="fsPause" class="btn ghost" hidden>PANTALLA COMPLETA</button>
+        <button id="pauseMenu" class="btn ghost">SALIR AL MEN&Uacute; PRINCIPAL</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="sndOv" class="overlay">
+    <div class="card pcard">
+      <div class="pmenu sndm">
+        <p class="kicker" style="margin:0">Sonido</p>
+        <label class="vrow"><span>M&Uacute;SICA</span><input id="volMus" type="range" min="0" max="100" step="5" aria-label="Volumen de la música"><output id="volMusN"></output></label>
+        <label class="vrow"><span>EFECTOS</span><input id="volSfx" type="range" min="0" max="100" step="5" aria-label="Volumen de efectos"><output id="volSfxN"></output></label>
+        <label class="vrow"><span>VOLCADURA</span><select id="crashSel" aria-label="Sonido de volcadura"><option value="choque">Choque de l&aacute;mina</option><option value="vidrios">Choque con vidrios</option><option value="golpe">Golpe sordo</option><option value="retro">Jingle retro</option><option value="ninguno">Ninguno</option></select><span></span></label>
+        <label class="vrow"><span>VOZ</span><select id="crashVoice" aria-label="Voz al volcar"><option value="ohno">Oh no (grabaci&oacute;n)</option><option value="alaverga">A la v... (grabaci&oacute;n)</option><option value="telefono">Voz del tel&eacute;fono</option><option value="ninguna">Ninguna</option></select><span></span></label>
+        <button id="mute" class="btn ghost" aria-pressed="true">SONIDO: ACTIVADO</button>
+        <button id="sndClose" class="btn">LISTO</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="garage" class="overlay">
+    <div class="stg">
+      <img id="gTruck" class="art" src="truck_garage.png" alt="Camioneta en el garaje">
+      <div class="brush gb"></div>
+      <h2 class="gtitle">GARAJE</h2>
+      <p class="gsub">PREPARA TU 4&times;4</p>
+      <div class="gwal"><i class="cdot"></i><b id="gWallet">0</b><span class="vsep"></span><button id="garClose" class="listo">LISTO</button></div>
+      <div id="gList" class="glist"></div>
+      <div id="gLabel" class="glabel">CONFIGURACI&Oacute;N DE F&Aacute;BRICA</div>
+      <div class="gfoot"><p>Gana monedas en cada carrera para mejorar tu 4&times;4.</p><small>Valores del juego, no recomendaciones para un veh&iacute;culo real.</small></div>
+    </div>
+  </section>
+
+  <section id="end" class="overlay">
+    <div class="card">
+      <div>
+        <p class="kicker" id="endKicker">Resultado</p>
+        <h1 id="endTitle">Meta</h1>
+        <p class="cmp" id="endCmp"></p><p class="gain" id="endGain"></p>
+        <div class="stats" id="endStats"></div>
+        <button id="again" class="btn">REINTENTAR</button><button id="endGar" class="btn ghost">GARAJE</button><button id="endMenu" class="btn ghost">MENÚ</button>
+      </div>
+      <ul class="tips" id="endTips"></ul>
+      <p class="note">Reglas prácticas del juego, no una recomendación para tu vehículo.</p>
+    </div>
+  </section>
+
+  <div id="rotate">Gira el teléfono para jugar en horizontal</div>
+</div>
+<script src="engine_data.js"></script>
+<script src="physics.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
