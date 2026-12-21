@@ -858,9 +858,13 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       if (!AU.ctx) {
-        var c = AU.ctx = new AC();
-        AU.master = c.createGain(); AU.master.connect(c.destination);
-        AU.mus = c.createGain(); AU.mus.connect(c.destination); applyVol();
+        var c = AU.ctx = new AC({ latencyHint: 'playback' });   // bufer mas amplio: menos cortes en telefonos
+        // todo pasa por un limitador para que la suma de musica, motor y efectos no truene
+        var lim = c.createDynamicsCompressor();
+        lim.threshold.value = -8; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.2;
+        var head = c.createGain(); head.gain.value = 0.6; head.connect(lim); lim.connect(c.destination);
+        AU.master = c.createGain(); AU.master.connect(head);
+        AU.mus = c.createGain(); AU.mus.connect(head); applyVol();
         var nb = makeNoiseBuf(c);
         AU.eng = buildEngine(c, AU.master, nb);
         // siseo de arena y viento
