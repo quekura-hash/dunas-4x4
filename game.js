@@ -875,7 +875,7 @@
         AU.noise = { bp: bp, g: ng, buf: nb };
         loadSamples(c); setTimeout(function () { loadVoice('ohno'); loadVoice('alaverga'); }, 0);
       }
-      if (AU.ctx.state === 'suspended') AU.ctx.resume();
+      if (AU.ctx.state !== 'running' && !document.hidden) AU.ctx.resume();
     } catch (e) { AU.ctx = null; }
   }
   // ---------- musica: intro (menu), garaje y juego; se cruzan con un fundido ----------
@@ -899,7 +899,7 @@
     return 'game';
   }
   function musicTick() {
-    if (!musicReady) return;
+    if (!musicReady || document.hidden) return;   // en segundo plano no se vuelve a arrancar
     var want = musicScene(), paused = $('pauseOv').classList.contains('on');
     Object.keys(MUS).forEach(function (k) {
       var m = MUS[k], target = k === want ? m.vol * (k === 'game' && paused ? 0.35 : 1) : 0;
@@ -919,7 +919,15 @@
     Object.keys(MUS).forEach(function (k) { var p = MUS[k].el.play(); if (p && p.then) p.then(function () { if (MUS[k].cur === 0) MUS[k].el.pause(); }).catch(function () { primed = false; }); });
   }
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) { window.addEventListener(ev, unlockMusic, true); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) Object.keys(MUS).forEach(function (k) { if (MUS[k].el) MUS[k].el.pause(); }); });
+  // al salir de la app o del navegador se apaga todo el audio; al volver se reanuda
+  function audioSleep() {
+    Object.keys(MUS).forEach(function (k) { if (MUS[k].el) MUS[k].el.pause(); });
+    if (AU.ctx) AU.ctx.suspend();
+  }
+  function audioWake() { if (AU.ctx && !document.hidden) AU.ctx.resume(); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) audioSleep(); else audioWake(); });
+  window.addEventListener('pagehide', audioSleep);
+  window.addEventListener('pageshow', audioWake);
 
   // Motor con tus grabaciones, por sintesis granular sincrona al ciclo del motor (como en los juegos de carreras):
   // cada "grano" es un ciclo completo del motor (6 encendidos) recortado en su fase exacta y reproducido
